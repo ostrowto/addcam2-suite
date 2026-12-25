@@ -71,6 +71,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.viewinterop.AndroidView
 import android.graphics.Matrix
 import androidx.compose.ui.text.font.FontWeight
@@ -347,12 +348,18 @@ fun ModeSelectionScreen(
         AlertDialog(
             onDismissRequest = { showNetworkModeDialog = false },
             title = {
-                Text(
-                    text = tr("👑 Select HUB Network Mode", "👑 HUB-Netzwerkmodus wählen", "👑 Wybierz Tryb Sieciowy HUBA"),
-                    color = Color(0xFFFFCC00),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    HostCrownIcon(size = 20.dp, tint = Color(0xFFFFCC00))
+                    Text(
+                        text = tr("Select HUB Network Mode", "HUB-Netzwerkmodus wählen", "Wybierz Tryb Sieciowy HUBA"),
+                        color = Color(0xFFFFCC00),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp
+                    )
+                }
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -459,7 +466,7 @@ fun ModeSelectionScreen(
             modifier = Modifier.padding(top = 4.dp, bottom = 24.dp)
         )
 
-        // Główny KAFELEK: 👑 HOST (Centrum Reżyserskie Multi-View)
+        // Główny KAFELEK: HOST (Centrum Reżyserskie Multi-View)
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -474,7 +481,7 @@ fun ModeSelectionScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
-                Text(text = "👑", fontSize = 48.sp)
+                HostCrownIcon(size = 50.dp, tint = Color(0xFFFFCC00))
                 Spacer(modifier = Modifier.width(16.dp))
                 Column {
                     Text(

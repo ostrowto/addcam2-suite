@@ -29,6 +29,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -43,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -243,16 +245,31 @@ fun ClusterSettingsDialog(
                     Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(tr("⚡ Auto-Start on Boot & Continuous Mode", "⚡ Auto-Start nach Neustart & Dauerbetrieb", "⚡ Auto-Start po restarcie & Praca ciągła"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                            listOf("NONE" to tr("Off", "Aus", "Wył."), "TRANSMITTER" to tr("📷 Camera", "📷 Kamera", "📷 Kamera"), "HOST" to "👑 HOST").forEach { (key, label) ->
+                            listOf("NONE" to tr("Off", "Aus", "Wył."), "TRANSMITTER" to tr("📷 Camera", "📷 Kamera", "📷 Kamera"), "HOST" to "HOST").forEach { (key, label) ->
+                                val selected = autoBootMode == key
+                                val fg = if (selected) Color(0xFF003254) else Color.White
                                 Button(
                                     onClick = { autoBootMode = key },
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = if (autoBootMode == key) Color(0xFFFFCC00) else Color(0xFF0D649E)
+                                        containerColor = if (selected) Color(0xFFFFCC00) else Color(0xFF0D649E)
                                     ),
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
-                                    Text(label, color = if (autoBootMode == key) Color.Black else Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    if (key == "HOST") {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            HostCrownIcon(
+                                                size = 13.dp,
+                                                tint = if (selected) Color(0xFF003254) else Color(0xFFFFCC00)
+                                            )
+                                            Text(label, color = fg, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                    } else {
+                                        Text(label, color = fg, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    }
                                 }
                             }
                         }

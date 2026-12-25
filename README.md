@@ -4,8 +4,8 @@
 
 An **offline-first, multi-camera monitoring and studio ecosystem** built in **Federal Standard Blue** with live **EN / DE / PL** language switching across every client. Connect up to **9 Android phones** as cameras, monitor them on a **phone host**, a **Windows PC (`AddCam.exe`)**, a **local offline Web Host (`AddCam.exe --web`, `AddCamWeb.exe`, or Linux `systemd`)**, or an **LG webOS Smart TV (`AddCamLGTV`)** — **no internet connection, no cloud account, and no subscription required**.
 
-> **Downloads:** Grab ready-to-run binaries from the [**Latest GitHub Release (`v2.4.0`)**](https://github.com/ostrowto/addcam2-suite/releases/latest):
-> - **`addcam2-debug.apk`** — Android app (`v2.3`, Host / Camera / Monitor)
+> **Downloads:** Grab ready-to-run binaries from the [**Latest GitHub Release (`v2.4.1`)**](https://github.com/ostrowto/addcam2-suite/releases/latest):
+> - **`addcam2-debug.apk`** — Android app (`v2.4`, Host / Camera / Monitor)
 > - **`com.antigravity.addcamlgtv_1.1.0_all.ipk`** — LG webOS TV app (`v1.1.0`)
 > - **`AddCam.exe`** — Windows 10/11 desktop host **with integrated `--web` mode and `WEB :8888` toggle**
 > - **`AddCamWeb.exe`** — Standalone offline Flask Web Host (no desktop window, no Python needed)
@@ -41,7 +41,7 @@ flowchart LR
 
 ## Components & Features
 
-### 1. Android App — `android-addcam2/` (`AddCam 2 v2.3`)
+### 1. Android App — `android-addcam2/` (`AddCam 2 v2.4`)
 - **Three roles in one APK:** `HOST (Studio 3×33%)`, `CAMERA` (transmitter), and `MONITOR` (single viewer).
 - **Mesh Relay Engine (Slots 1–9):** chain phones over Wi-Fi Direct / P2P when out of direct router range.
 - **Built-in Smart TV Server (`TvStudioWebServer`):** serves live MJPEG/JPEG + WAV audio on ports `8888` and `8080`, PIN gate, layout switcher (`2x2`, `3x3`, `3 Col`, `Panorama`), and live **`EN / DE / PL`** controls.
@@ -90,6 +90,16 @@ flowchart LR
 | Cluster Settings (EN) | HOST Studio Live (EN) |
 | :---: | :---: |
 | ![AddCam 2 Settings EN](docs/android_settings_en.png) | ![AddCam 2 Host Studio EN](docs/android_host_studio_en.png) |
+
+#### Landscape Mode (`2412×1084`, Nothing Phone 2a)
+
+| Landscape Home (EN) | Landscape Home (DE) | Landscape Home (PL) |
+| :---: | :---: | :---: |
+| ![AddCam 2 Landscape EN](docs/android_home_land_en.png) | ![AddCam 2 Landscape DE](docs/android_home_land_de.png) | ![AddCam 2 Landscape PL](docs/android_home_land_pl.png) |
+
+| HUB Network Mode Dialog (Landscape EN) |
+| :---: |
+| ![AddCam 2 HUB Dialog Landscape EN](docs/android_hub_dialog_land_en.png) |
 
 ### LG webOS TV — `AddCamLGTV` (`1920×1080`, OLED55C12LA)
 

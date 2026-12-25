@@ -4,8 +4,8 @@
 
 Ein **Offline-First-Ökosystem für Mehrkamera-Überwachung und Regie** im **Federal Standard Blue**-Design mit direkter **EN / DE / PL**-Sprachumschaltung in allen Clients. Verbinden Sie bis zu **9 Android-Smartphones** als Kameras und überwachen Sie sie über ein **Host-Telefon**, einen **Windows-PC (`AddCam.exe`)**, einen **lokalen Offline-Web-Host (`AddCam.exe --web`, `AddCamWeb.exe` oder Linux `systemd`)** oder einen **LG webOS Smart TV (`AddCamLGTV`)** — **ohne Internet, ohne Cloud-Konto und ohne Abo**.
 
-> **Downloads:** Fertige Dateien im [**neuesten GitHub-Release (`v2.4.0`)**](https://github.com/ostrowto/addcam2-suite/releases/latest):
-> - **`addcam2-debug.apk`** — Android-App (`v2.3`, Host / Kamera / Monitor)
+> **Downloads:** Fertige Dateien im [**neuesten GitHub-Release (`v2.4.1`)**](https://github.com/ostrowto/addcam2-suite/releases/latest):
+> - **`addcam2-debug.apk`** — Android-App (`v2.4`, Host / Kamera / Monitor)
 > - **`com.antigravity.addcamlgtv_1.1.0_all.ipk`** — LG webOS TV-App (`v1.1.0`)
 > - **`AddCam.exe`** — Windows 10/11 Desktop-Host **mit integriertem `--web`-Modus und `WEB :8888`-Schaltfläche**
 > - **`AddCamWeb.exe`** — Eigenständiger Offline-Flask-Web-Host (ohne Desktop-Fenster, kein Python erforderlich)
@@ -41,7 +41,7 @@ flowchart LR
 
 ## Komponenten & Funktionen
 
-### 1. Android-App — `android-addcam2/` (`AddCam 2 v2.3`)
+### 1. Android-App — `android-addcam2/` (`AddCam 2 v2.4`)
 - **Drei Rollen in einer APK:** `HOST (Regie 3×33%)`, `KAMERA` (Sender) und `MONITOR` (Einzelansicht).
 - **Mesh-Relay-Engine (Slots 1–9):** verkettet Telefone per Wi-Fi Direct / P2P außerhalb der direkten Router-Reichweite.
 - **Integrierter Smart-TV-Server (`TvStudioWebServer`):** liefert MJPEG/JPEG + WAV-Audio auf den Ports `8888` und `8080` inklusive PIN-Schutz, Layout-Wechsel (`2x2`, `3x3`, `3 Sp.`, `Panorama`) und **`EN / DE / PL`**-Umschaltung.
@@ -90,6 +90,16 @@ flowchart LR
 | Cluster-Einstellungen (EN) | HOST-Studio Live (EN) |
 | :---: | :---: |
 | ![AddCam 2 Einstellungen EN](docs/android_settings_en.png) | ![AddCam 2 Host Studio EN](docs/android_host_studio_en.png) |
+
+#### Querformat (`2412×1084`, Nothing Phone 2a)
+
+| Startseite Querformat (EN) | Startseite Querformat (DE) | Startseite Querformat (PL) |
+| :---: | :---: | :---: |
+| ![AddCam 2 Querformat EN](docs/android_home_land_en.png) | ![AddCam 2 Querformat DE](docs/android_home_land_de.png) | ![AddCam 2 Querformat PL](docs/android_home_land_pl.png) |
+
+| HUB-Netzwerkmodus-Dialog (Querformat EN) |
+| :---: |
+| ![AddCam 2 HUB Dialog Querformat EN](docs/android_hub_dialog_land_en.png) |
 
 ### LG webOS TV — `AddCamLGTV` (`1920×1080`, OLED55C12LA)
 

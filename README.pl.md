@@ -4,8 +4,8 @@
 
 **System wielokamerowego monitoringu i reżyserii działający w trybie offline-first**, utrzymany w stylistyce **Federal Standard Blue**, z przełączaniem języka **EN / DE / PL** na żywo we wszystkich aplikacjach. Połącz nawet **9 telefonów Android** jako kamery i oglądaj je na **telefonie hosta**, na **komputerze Windows (`AddCam.exe`)**, przez **lokalny host WWW offline (`AddCam.exe --web`, `AddCamWeb.exe` lub Linux `systemd`)** albo na **telewizorze LG webOS (`AddCamLGTV`)** — **bez internetu, bez chmury i bez abonamentu**.
 
-> **Do pobrania:** Gotowe pliki binarne w [**najnowszym wydaniu na GitHubie (`v2.4.0`)**](https://github.com/ostrowto/addcam2-suite/releases/latest):
-> - **`addcam2-debug.apk`** — aplikacja Android (`v2.3`, Host / Kamera / Monitor)
+> **Do pobrania:** Gotowe pliki binarne w [**najnowszym wydaniu na GitHubie (`v2.4.1`)**](https://github.com/ostrowto/addcam2-suite/releases/latest):
+> - **`addcam2-debug.apk`** — aplikacja Android (`v2.4`, Host / Kamera / Monitor)
 > - **`com.antigravity.addcamlgtv_1.1.0_all.ipk`** — aplikacja na telewizor LG webOS (`v1.1.0`)
 > - **`AddCam.exe`** — host desktopowy na Windows 10/11 **z wbudowanym trybem `--web` i przyciskiem `WEB :8888`**
 > - **`AddCamWeb.exe`** — osobny, samodzielny host WWW Flask (bez okna desktopowego, nie wymaga Pythona)
@@ -41,7 +41,7 @@ flowchart LR
 
 ## Składniki projektu i funkcje
 
-### 1. Aplikacja Android — `android-addcam2/` (`AddCam 2 v2.3`)
+### 1. Aplikacja Android — `android-addcam2/` (`AddCam 2 v2.4`)
 - **Trzy tryby w jednym pliku APK:** `HOST (Reżyserka 3×33%)`, `NADAJĘ` (kamera) oraz `ODBIERAM` (pojedynczy monitor).
 - **Łańcuch Mesh Relay (Sloty 1–9):** łączenie telefonów przez Wi-Fi Direct / P2P poza zasięgiem routera.
 - **Wbudowany serwer TV (`TvStudioWebServer`):** strumień MJPEG/JPEG + audio WAV na portach `8888` i `8080`, bramka PIN, zmiana układu (`2x2`, `3x3`, `3 Kol`, `Panorama`) i przełącznik **`EN / DE / PL`**.
@@ -90,6 +90,16 @@ flowchart LR
 | Ustawienia Klastra (EN) | Studio HOST na żywo (EN) |
 | :---: | :---: |
 | ![AddCam 2 Ustawienia EN](docs/android_settings_en.png) | ![AddCam 2 Host Studio EN](docs/android_host_studio_en.png) |
+
+#### Widok poziomy (`2412×1084`, Nothing Phone 2a)
+
+| Ekran główny poziomo (EN) | Ekran główny poziomo (DE) | Ekran główny poziomo (PL) |
+| :---: | :---: | :---: |
+| ![AddCam 2 Poziomo EN](docs/android_home_land_en.png) | ![AddCam 2 Poziomo DE](docs/android_home_land_de.png) | ![AddCam 2 Poziomo PL](docs/android_home_land_pl.png) |
+
+| Okno wyboru trybu sieciowego HUBA (poziomo EN) |
+| :---: |
+| ![AddCam 2 Dialog HUB Poziomo EN](docs/android_hub_dialog_land_en.png) |
 
 ### LG webOS TV — `AddCamLGTV` (`1920×1080`, OLED55C12LA)
 
