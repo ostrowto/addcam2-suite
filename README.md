@@ -1,13 +1,14 @@
 **EN** | [DE](README.de.md) | [PL](README.pl.md)
 
-# AddCam 2 Suite (Android + LG webOS TV + Windows Host)
+# AddCam 2 Suite (Android + LG webOS TV + Windows Host + Offline Web Host)
 
-An **offline-first, multi-camera monitoring and studio ecosystem** built in **Federal Standard Blue** with live **EN / DE / PL** language switching across every client. Connect up to **9 Android phones** as cameras, monitor them on a **phone host**, a **Windows PC (`AddCam.exe`)**, or an **LG webOS Smart TV (`AddCamLGTV`)** — **no internet connection, no cloud account, and no subscription required**.
+An **offline-first, multi-camera monitoring and studio ecosystem** built in **Federal Standard Blue** with live **EN / DE / PL** language switching across every client. Connect up to **9 Android phones** as cameras, monitor them on a **phone host**, a **Windows PC (`AddCam.exe`)**, a **local offline Web Host (`AddCam.exe --web`, `AddCamWeb.exe`, or Linux `systemd`)**, or an **LG webOS Smart TV (`AddCamLGTV`)** — **no internet connection, no cloud account, and no subscription required**.
 
-> **Downloads:** Grab ready-to-run binaries from the [**Latest GitHub Release**](https://github.com/ostrowto/addcam2-suite/releases/latest):
+> **Downloads:** Grab ready-to-run binaries from the [**Latest GitHub Release (`v2.4.0`)**](https://github.com/ostrowto/addcam2-suite/releases/latest):
 > - **`addcam2-debug.apk`** — Android app (`v2.3`, Host / Camera / Monitor)
 > - **`com.antigravity.addcamlgtv_1.1.0_all.ipk`** — LG webOS TV app (`v1.1.0`)
-> - **`AddCam.exe`** — Standalone Windows 10/11 desktop host (no Python needed)
+> - **`AddCam.exe`** — Windows 10/11 desktop host **with integrated `--web` mode and `WEB :8888` toggle**
+> - **`AddCamWeb.exe`** — Standalone offline Flask Web Host (no desktop window, no Python needed)
 
 ---
 
@@ -18,17 +19,22 @@ Everything runs directly on your **local Wi-Fi router**, a **phone hotspot**, or
 ```mermaid
 flowchart LR
     C1["Android Camera 1..9<br/>(AddCam 2: CAMERA)"] -->|"LAN / Hotspot / Mesh<br/>TCP 59200-59204"| HUB["Option A: Phone HOST<br/>(AddCam 2 Studio)<br/>HTTP 8888 / 8080"]
+    C1 -->|"USB (ADB) or Local Wi-Fi<br/>TCP 59200-59203"| WIN["Option B1: Windows Desktop Host<br/>(AddCam.exe + WEB :8888)"]
+    C1 -->|"USB (ADB) or Local Wi-Fi<br/>TCP 59200-59203"| WEB["Option B2: Local Web Host<br/>(AddCam.exe --web / AddCamWeb.exe<br/>/ Linux addcam-web.service)<br/>HTTP :8888"]
     HUB -->|"MJPEG / JPEG / WAV<br/>(Offline LAN)"| TV["LG webOS TV<br/>(AddCamLGTV .ipk)"]
-    HUB -->|"Web Studio UI<br/>(EN / DE / PL)"| BR["Any Smart TV / Browser"]
-    C1 -->|"USB (ADB) or Local Wi-Fi<br/>TCP 59200-59203"| WIN["Option B: Windows Host<br/>(AddCam.exe)"]
+    WEB -->|"MJPEG / JPEG / WAV<br/>(CORS *)"| TV
+    HUB -->|"Web Studio UI<br/>(EN / DE / PL)"| BR["Any Browser / Smart TV / Tablet"]
+    WEB -->|"Web Dashboard + MP4 Player<br/>(EN / DE / PL + optional PIN)"| BR
     WIN -->|"MP4 + AAC"| DISK["~/Videos/AddCam"]
+    WEB -->|"MP4 + AAC"| DISK
     C1 -.->|"Optional Option C:<br/>WebSocket Relay (LTE/5G)"| RELAY["Internet Relay<br/>(Remote Cameras)"]
 ```
 
 | Mode | Host Device | Internet Required? | Ports Used | Best For |
 | :--- | :--- | :---: | :--- | :--- |
 | **Option A — Phone Host** | Android phone in `HOST` mode | **No (100% offline)** | `8888` / `8080` (TV Web & MJPEG), `59204` (Mesh) | Home LAN, Smart TV monitoring, garage, baby/pet monitor |
-| **Option B — Windows Host** | Windows 10/11 PC running `AddCam.exe` | **No (100% offline)** | `59200` (Video), `59201` (Audio), `59202` (UDP Beacon), `59203` (Control) | Desk command center, USB + Wi-Fi multi-cam recording |
+| **Option B1 — Desktop Host** | Windows 10/11 PC running `AddCam.exe` | **No (100% offline)** | `59200`–`59203` (+ optional `8888` via `WEB :8888`) | Desk command center, USB + Wi-Fi multi-cam recording |
+| **Option B2 — Local Web Host** | Windows (`AddCam.exe --web` / `AddCamWeb.exe`) or Linux / Orange Pi / Raspberry Pi (`systemd`) | **No (100% offline)** | `8888` (Flask Web UI, MJPEG, WAV, MP4 player, API) + `59200`–`59203` | Headless server, viewing from any phone/tablet/TV browser, MP4 archive |
 | **Option C — Cellular Relay** | Optional WebSocket relay server | Yes (optional) | User-configured `wss://` endpoint | Distant cameras on separate SIM cards over LTE/5G |
 
 ---
@@ -44,6 +50,7 @@ flowchart LR
 - **Federal Standard Blue UI** with an instant **`EN | DE | PL`** switcher pill on the home screen and inside Cluster Settings.
 
 ### 2. LG webOS TV App — `lg-webos-tv/` (`AddCamLGTV v1.1.0`)
+- **Works with BOTH the Android Phone Host AND the PC/Linux Web Host** (`/stream`, `/frame.jpg`, `/audio.wav`, `/set_layout`, `/rotate`, `/api/status`, CORS `*`).
 - **Zero hardcoded IPs:** automatically detects your TV's subnet via `luna://com.webos.service.connectionmanager/getStatus`, remembers the last host in `localStorage`, and provides a Magic Remote-friendly **manual Host IP** input.
 - **OLED-safe keep-alive:** prevents LG OLED screensaver from cutting off your live feed.
 - **Magic Remote shortcuts:**
@@ -56,9 +63,19 @@ flowchart LR
 
 ### 3. Windows Desktop Host — `windows-host/` (`AddCam Studio` / `AddCam.exe`)
 - **Single standalone executable (`AddCam.exe`):** connects multiple Android phones simultaneously over **USB (ADB auto-forward)** and **local Wi-Fi / hotspot** with UDP beacon discovery and subnet scanning.
+- **Integrated Web Host (`WEB :8888` button & `--web` CLI flag):** click **`WEB :8888`** in the bottom bar to start the embedded Flask dashboard sharing your live camera pool, or launch headless with `AddCam.exe --web`.
 - **Live telemetry & remote control:** battery percentage, charging state, screen-off status, FPS, switch front/back camera, toggle torch, rotate 90°, dim phone screen.
 - **MP4 + AAC recording:** records video and audio locally to `%USERPROFILE%\Videos\AddCam` using bundled FFmpeg.
 - **Federal Standard Blue** interface with clickable **`EN | DE | PL`** language switcher saved in `~/.addcam_studio.json`.
+
+### 4. Offline Local Web Host — `web-host/` (`AddCamWeb.exe` / `web_server.py` / `addcam-web.service`)
+- **Two ways to run:** either embedded inside **`AddCam.exe --web`** / **`WEB :8888`** button, or completely standalone as **`AddCamWeb.exe`** (Windows) or **`python3 web_server.py`** (Linux / Orange Pi / Raspberry Pi).
+- **100% offline Flask dashboard (`http://localhost:8888` / `http://<host-ip>:8888`):** live MJPEG stream, layout switcher (`2x2`, `3x3`, `3 Columns`, `Panorama`, `Single`), camera telemetry & controls (`REC`, `CAM`, `TORCH`, `ROT`, `SCR`, `DROP`), LAN/USB scanner, and manual IP connect.
+- **Host-side MP4 + AAC recording & browser gallery:** start/stop recording per camera directly from the web UI, save MP4+AAC to disk, and **play, download, or delete** recordings inside the built-in HTML5 modal (`/api/recordings`, `/recordings/<filename>`).
+- **Optional 6-digit PIN protection:** enable via `--pin 123456` or `ADDCAM_PIN=123456` to lock both the web dashboard and API/stream endpoints (`?pin=`, `X-AddCam-Pin`, or HTTP-only cookie).
+- **Full `AddCamLGTV` compatibility:** serves `/stream`, `/frame.jpg`, `/audio.wav?ch=N`, `/set_layout`, `/rotate`, `/api/status` with `Access-Control-Allow-Origin: *`.
+- **Linux `systemd` service ready:** includes `web-host/addcam-web.service` for always-on hosting on Orange Pi, Raspberry Pi, or any Linux mini-PC.
+- **Federal Standard Blue** responsive UI with live **`EN | DE | PL`** switching.
 
 ---
 
@@ -80,15 +97,21 @@ flowchart LR
 | :---: | :---: | :---: |
 | ![LG TV Radar EN](docs/lgtv_radar_en.png) | ![LG TV Radar DE](docs/lgtv_radar_de.png) | ![LG TV Radar PL](docs/lgtv_radar_pl.png) |
 
-### Windows Host — `AddCam Studio` (`1280×800`)
+### Windows Desktop Host — `AddCam Studio` (`1280×800`)
 
 | Windows Host (EN) | Windows Host (DE) | Windows Host (PL) |
 | :---: | :---: | :---: |
 | ![Windows Studio EN](docs/windows_studio_en.png) | ![Windows Studio DE](docs/windows_studio_de.png) | ![Windows Studio PL](docs/windows_studio_pl.png) |
 
+### Offline Local Web Host — `http://localhost:8888` (`1280×820`)
+
+| Web Host (EN) | Web Host (DE) | Web Host (PL) |
+| :---: | :---: | :---: |
+| ![Web Host EN](docs/web_host_en.png) | ![Web Host DE](docs/web_host_de.png) | ![Web Host PL](docs/web_host_pl.png) |
+
 ---
 
-## Installation Guide
+## Installation & Usage Guide
 
 ### Android (`AddCam 2`)
 1. Download `addcam2-debug.apk` from the [Latest Release](https://github.com/ostrowto/addcam2-suite/releases/latest) onto each Android phone.
@@ -100,15 +123,50 @@ flowchart LR
 1. Install the official **Developer Mode** app from the LG Content Store on your TV and enable **Dev Mode Status** + **Key Server**.
 2. Download `com.antigravity.addcamlgtv_1.1.0_all.ipk` from the [Latest Release](https://github.com/ostrowto/addcam2-suite/releases/latest).
 3. Install it using **webOS Dev Manager** (GUI) or the webOS CLI (`ares-setup-device` then `ares-install -d <tv-name> com.antigravity.addcamlgtv_1.1.0_all.ipk`).
-4. Launch **AddCamLGTV** on the TV while your Android phone is running in `HOST` mode on the same local Wi-Fi.
+4. Launch **AddCamLGTV** on the TV while either your Android `HOST` phone **or** your PC/Linux Web Host (`:8888`) is running on the same local Wi-Fi.
 
 > For TVs without Developer Mode (Samsung Tizen, Android TV, or any browser), simply open `http://<host-ip>:8888` in the TV's browser.
 
-### Windows Host (`AddCam.exe`)
+### Windows Desktop Host (`AddCam.exe`)
 1. Download **`AddCam.exe`** from the [Latest Release](https://github.com/ostrowto/addcam2-suite/releases/latest) and run it (no Python installation required).
 2. Connect phones either via **USB cable** (with USB Debugging enabled — `adb.exe` is detected automatically from your PATH or Android SDK) or over the **same local Wi-Fi / hotspot**.
 3. Click **`WI-FI / HOTSPOT (LAN)`** to scan or press **`I`** to enter a phone's IP address manually.
-4. Recorded MP4 videos are saved in `%USERPROFILE%\Videos\AddCam`.
+4. Click **`WEB :8888`** in the bottom bar to open the live browser dashboard on `http://127.0.0.1:8888` (and share it on your LAN for phones, tablets, and Smart TVs).
+5. Recorded MP4 videos are saved in `%USERPROFILE%\Videos\AddCam`.
+
+### Local Web Host (`AddCam.exe --web` / `AddCamWeb.exe`)
+
+```powershell
+# Option 1: Standalone Web Host (Windows EXE)
+.\AddCamWeb.exe
+
+# Option 2: Headless Web Mode inside AddCam.exe
+.\AddCam.exe --web
+
+# With custom port, optional 6-digit PIN, custom recordings folder, and no auto-browser:
+.\AddCamWeb.exe --port 8888 --pin 123456 --recordings D:\Recordings --no-browser
+```
+
+| CLI Flag | Env Var | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `--web` | — | off | (`AddCam.exe` only) Run headless Flask web host instead of desktop GUI |
+| `--host` | `ADDCAM_HOST` | `0.0.0.0` | Network interface to bind (`127.0.0.1` for local-only) |
+| `--port` | `ADDCAM_PORT` | `8888` | HTTP port for dashboard, stream, audio, and API |
+| `--pin` | `ADDCAM_PIN` | *(disabled)* | Optional PIN lock for web UI, streams, and recordings API |
+| `--recordings` | `ADDCAM_RECORDINGS_DIR` | `~/Videos/AddCam` | Directory for recorded MP4 + AAC clips |
+| `--no-browser` | — | off | Do not automatically open the browser on startup |
+
+### Linux / Orange Pi / Raspberry Pi (`systemd`)
+
+```bash
+cd web-host
+python3 -m pip install -r requirements.txt
+sudo cp addcam-web.service /etc/systemd/system/
+# Edit User, WorkingDirectory, ExecStart, and optional ADDCAM_PIN in the service file
+sudo systemctl daemon-reload
+sudo systemctl enable --now addcam-web.service
+sudo systemctl status addcam-web.service
+```
 
 ---
 
@@ -123,10 +181,15 @@ cd android-addcam2
 cd ../lg-webos-tv
 python build_ipk.py
 
-# 3. Windows Host EXE
+# 3. Windows Desktop Host EXE (includes embedded --web mode)
 cd ../windows-host
 pip install -r requirements.txt
 python -m PyInstaller AddCam.spec --clean --noconfirm
+
+# 4. Standalone Offline Web Host EXE
+cd ../web-host
+pip install -r requirements.txt
+python -m PyInstaller AddCamWeb.spec --clean --noconfirm
 ```
 
 ---
@@ -141,7 +204,7 @@ All components in this release were built, installed, and verified directly on t
 | **Android** | Samsung Galaxy S20 FE 5G (`SM-G781B`) | Android 13 (API 33) | APK install & runtime launch verified |
 | **Android** | Samsung Galaxy A21s (`SM-A217F`) | Android 12 (API 31) | APK install & runtime launch verified |
 | **LG webOS TV** | LG OLED C1 55" (`OLED55C12LA`) | webOS `6.5.3` (`6.5.3-47`), FW `03.53.45` (3 GB RAM / 8 GB) | IPK install, launch, live CDP EN/DE/PL screenshots |
-| **Windows PC** | Windows 11 (64-bit) | Python `3.13.17`, PyInstaller `6.13.0` | Standalone `AddCam.exe` build & EN/DE/PL render verification |
+| **Windows PC** | Windows 11 (64-bit) | Python `3.13.17`, PyInstaller `6.13.0`, Flask `3.1.3` | `AddCam.exe` (GUI + `--web`), `AddCamWeb.exe` smoke tests, API/CORS/PIN/traversal tests, EN/DE/PL browser & desktop screenshots |
 
 ---
 
@@ -149,7 +212,7 @@ All components in this release were built, installed, and verified directly on t
 
 - Zero hardcoded private IP addresses, device serials, MAC addresses, or SSH keys in source code, binaries, or screenshots.
 - Local network operation keeps all video and audio strictly inside your LAN or hotspot.
-- Optional **6-digit PIN** protection for the TV web dashboard and control channel, plus optional **AES-128-GCM** frame encryption.
+- Optional **6-digit PIN** protection for both the Android TV web dashboard and the PC/Linux Web Host (plus path-traversal filtering on `/recordings/<filename>` and optional **AES-128-GCM** frame encryption on Android).
 
 ## License
 

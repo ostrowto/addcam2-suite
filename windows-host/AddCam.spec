@@ -1,11 +1,12 @@
 # -*- mode: python ; coding: utf-8 -*-
+from PyInstaller.utils.hooks import collect_submodules
 
 a = Analysis(
     ['addcam_viewer.py'],
-    pathex=[],
+    pathex=['../web-host'],
     binaries=[],
-    datas=[],
-    hiddenimports=['soundcard', 'imageio_ffmpeg'],
+    datas=[('../web-host/templates', 'templates')],
+    hiddenimports=['soundcard', 'imageio_ffmpeg', 'flask', 'jinja2', 'werkzeug', 'web_server'] + collect_submodules('numpy._core'),
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

@@ -1,0 +1,20 @@
+[Unit]
+Description=AddCam 2 Offline Local Web Host (Flask + MJPEG + MP4 Recording)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=addcam
+WorkingDirectory=/opt/addcam_web
+Environment=ADDCAM_HOST=0.0.0.0
+Environment=ADDCAM_PORT=8888
+Environment=ADDCAM_RECORDINGS_DIR=/opt/addcam_web/recordings
+# Optional: uncomment to protect the web UI and TV endpoints with a 6-digit PIN
+# Environment=ADDCAM_PIN=123456
+ExecStart=/opt/addcam_web/.venv/bin/python /opt/addcam_web/web_server.py --no-browser
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

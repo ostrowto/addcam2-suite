@@ -26,6 +26,9 @@ captures/
 windows-host/build/
 windows-host/dist/
 windows-host/__pycache__/
+web-host/build/
+web-host/dist/
+web-host/__pycache__/
 lg-webos-tv/__pycache__/
 *.pyc
 .DS_Store

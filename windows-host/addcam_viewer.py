@@ -7,6 +7,7 @@ with zero internet requirement, A/V MP4 recording, remote camera/torch/screen co
 battery telemetry, Federal Standard Blue UI, and live EN / DE / PL switching.
 """
 
+import argparse
 import concurrent.futures
 import json
 import locale
@@ -20,6 +21,7 @@ import sys
 import threading
 import time
 import wave
+import webbrowser
 
 import cv2
 import numpy as np
@@ -80,7 +82,9 @@ I18N = {
         "btn_rot": "ROT",
         "btn_scr": "SCR",
         "open_dir": "OPEN RECORDINGS",
-        "hint": "[1-4] Select | [R] Rec | [M] Audio | [C] Cam | [L] Torch | [S] Screen | [O] Rot | [W] Scan | [I] IP | [Q] Quit",
+        "web_btn": "WEB :8888",
+        "web_on": "WEB LIVE :8888",
+        "hint": "[1-4] Sel | [R] Rec | [M] Audio | [C] Cam | [L] Torch | [S] Scr | [O] Rot | [W] Scan | [I] IP | [Q] Quit",
     },
     "DE": {
         "win_title": "AddCam Studio - Mehrkamera-Leitstelle",
@@ -109,6 +113,8 @@ I18N = {
         "btn_rot": "DREH",
         "btn_scr": "DISP",
         "open_dir": "AUFNAHMEN OEFFNEN",
+        "web_btn": "WEB :8888",
+        "web_on": "WEB AKTIV :8888",
         "hint": "[1-4] Wahl | [R] Aufn | [M] Ton | [C] Kam | [L] Licht | [S] Disp | [O] Dreh | [W] Scan | [I] IP | [Q] Ende",
     },
     "PL": {
@@ -138,7 +144,9 @@ I18N = {
         "btn_rot": "OBROT",
         "btn_scr": "EKRAN",
         "open_dir": "FOLDER NAGRAN",
-        "hint": "[1-4] Wybor | [R] Nagraj | [M] Audio | [C] Kam | [L] Latarka | [S] Ekran | [O] Obrot | [W] Skan | [I] IP | [Q] Wyjdz",
+        "web_btn": "WEB :8888",
+        "web_on": "WEB LIVE :8888",
+        "hint": "[1-4] Wyb | [R] Nag | [M] Audio | [C] Kam | [L] Lat | [S] Ekr | [O] Obr | [W] Skan | [I] IP | [Q] Wyjdz",
     },
 }
 
@@ -528,7 +536,7 @@ class CameraChannel:
 
 
 class AddCamStudio:
-    def __init__(self):
+    def __init__(self, web_port=8888, web_pin="", recordings_dir=None):
         self.cameras = []
         self.lock = threading.Lock()
         self.is_running = True
@@ -536,6 +544,28 @@ class AddCamStudio:
         self.active_camera_idx = 0
         self.is_scanning_wifi = False
         self.lang = detect_default_lang()
+        self.web_port = web_port
+        self.web_pin = web_pin
+        self.recordings_dir = recordings_dir or RECORDINGS_DIR
+        self.web_server_started = False
+        self._web_manager = None
+
+    def open_web_host(self):
+        if not self.web_server_started:
+            try:
+                ws = _import_web_server()
+                self._web_manager, _ = ws.start_web_server_thread(
+                    host="0.0.0.0",
+                    port=self.web_port,
+                    pin=self.web_pin,
+                    recordings_dir=self.recordings_dir,
+                    external_studio=self,
+                )
+                self.web_server_started = True
+            except Exception as exc:
+                print(f"[WEB] Failed to start web host: {exc}")
+                return
+        webbrowser.open(f"http://127.0.0.1:{self.web_port}")
 
     def t(self, key):
         return I18N.get(self.lang, I18N["EN"]).get(key, key)
@@ -844,14 +874,29 @@ class AddCamStudio:
         cv2.rectangle(canvas, (0, bot_y), (win_w, win_h), C_BG_DARK, -1)
         cv2.line(canvas, (0, bot_y), (win_w, bot_y), C_BORDER, 1)
 
-        f_btn_w, f_btn_h = 200, 32
+        f_btn_w, f_btn_h = 188, 32
         fy = bot_y + 8
         draw_rounded_rect(canvas, (16, fy), (16 + f_btn_w, fy + f_btn_h), C_ACTION, 8, -1)
         draw_rounded_rect(canvas, (16, fy), (16 + f_btn_w, fy + f_btn_h), C_CYAN_LIGHT, 8, 1)
-        cv2.putText(canvas, self.t("open_dir"), (30, fy + 21), cv2.FONT_HERSHEY_SIMPLEX, 0.46, C_TEXT, 1, cv2.LINE_AA)
+        cv2.putText(canvas, self.t("open_dir"), (28, fy + 21), cv2.FONT_HERSHEY_SIMPLEX, 0.44, C_TEXT, 1, cv2.LINE_AA)
         new_buttons.append((16, fy, 16 + f_btn_w, fy + f_btn_h, open_recordings_folder))
 
-        cv2.putText(canvas, self.t("hint"), (234, fy + 21), cv2.FONT_HERSHEY_SIMPLEX, 0.42, C_TEXT_SOFT, 1, cv2.LINE_AA)
+        w_x1 = 16 + f_btn_w + 10
+        w_btn_w = 168
+        w_fill = C_CYAN if self.web_server_started else C_WELL
+        w_border = C_OK if self.web_server_started else C_CYAN_LIGHT
+        draw_rounded_rect(canvas, (w_x1, fy), (w_x1 + w_btn_w, fy + f_btn_h), w_fill, 8, -1)
+        draw_rounded_rect(canvas, (w_x1, fy), (w_x1 + w_btn_w, fy + f_btn_h), w_border, 8, 1)
+        if self.web_server_started:
+            cv2.circle(canvas, (w_x1 + 16, fy + 16), 5, C_OK, -1, cv2.LINE_AA)
+            w_label = self.t("web_on").replace("8888", str(self.web_port))
+            cv2.putText(canvas, w_label, (w_x1 + 28, fy + 21), cv2.FONT_HERSHEY_SIMPLEX, 0.42, C_TEXT, 1, cv2.LINE_AA)
+        else:
+            w_label = self.t("web_btn").replace("8888", str(self.web_port))
+            cv2.putText(canvas, w_label, (w_x1 + 36, fy + 21), cv2.FONT_HERSHEY_SIMPLEX, 0.44, C_CYAN_LIGHT, 1, cv2.LINE_AA)
+        new_buttons.append((w_x1, fy, w_x1 + w_btn_w, fy + f_btn_h, self.open_web_host))
+
+        cv2.putText(canvas, self.t("hint"), (w_x1 + w_btn_w + 16, fy + 21), cv2.FONT_HERSHEY_SIMPLEX, 0.40, C_TEXT_SOFT, 1, cv2.LINE_AA)
         self.button_rects = new_buttons
         return canvas
 
@@ -918,11 +963,39 @@ class AddCamStudio:
         cv2.destroyAllWindows()
 
 
+def _import_web_server():
+    try:
+        import web_server
+        return web_server
+    except ImportError:
+        candidates = [
+            os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "web-host"),
+            getattr(sys, "_MEIPASS", ""),
+        ]
+        for cand in candidates:
+            if cand and os.path.isfile(os.path.join(cand, "web_server.py")):
+                if cand not in sys.path:
+                    sys.path.insert(0, cand)
+                import web_server
+                return web_server
+        raise
+
+
 def main():
-    if len(sys.argv) >= 3 and sys.argv[1] == "--screenshot":
-        out_path = sys.argv[2]
-        lang = sys.argv[3].upper() if len(sys.argv) >= 4 else "EN"
-        studio = AddCamStudio()
+    parser = argparse.ArgumentParser(description="AddCam 2 Studio — Offline Multi-Camera Host (Desktop + Web)")
+    parser.add_argument("--web", action="store_true", help="Run headless Flask local web host (http://localhost:<port>)")
+    parser.add_argument("--host", default=os.environ.get("ADDCAM_HOST", "0.0.0.0"), help="Bind host for web mode")
+    parser.add_argument("--port", type=int, default=int(os.environ.get("ADDCAM_PORT", "8888")), help="Port for web host")
+    parser.add_argument("--pin", default=os.environ.get("ADDCAM_PIN", ""), help="Optional PIN lock for web UI / API")
+    parser.add_argument("--recordings", default=os.environ.get("ADDCAM_RECORDINGS_DIR", ""), help="Custom MP4 recordings directory")
+    parser.add_argument("--no-browser", action="store_true", help="Do not auto-open browser in --web mode")
+    parser.add_argument("--screenshot", nargs="+", help=argparse.SUPPRESS)
+    args = parser.parse_args()
+
+    if args.screenshot:
+        out_path = args.screenshot[0]
+        lang = args.screenshot[1].upper() if len(args.screenshot) >= 2 else "EN"
+        studio = AddCamStudio(web_port=args.port, web_pin=args.pin, recordings_dir=args.recordings or None)
         if lang in I18N:
             studio.lang = lang
         frame = studio.render_frame(1280, 800, radar_phase=0.85)
@@ -930,7 +1003,24 @@ def main():
         print(f"Saved screenshot: {out_path}")
         return
 
-    # Single-instance guard for interactive mode
+    if args.web:
+        ws = _import_web_server()
+        ws_argv = [sys.argv[0], "--host", args.host, "--port", str(args.port)]
+        if args.pin:
+            ws_argv += ["--pin", args.pin]
+        if args.recordings:
+            ws_argv += ["--recordings", args.recordings]
+        if args.no_browser:
+            ws_argv += ["--no-browser"]
+        old_argv = sys.argv
+        try:
+            sys.argv = ws_argv
+            ws.main()
+        finally:
+            sys.argv = old_argv
+        return
+
+    # Single-instance guard for interactive desktop mode
     try:
         global _instance_lock
         _instance_lock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -938,7 +1028,7 @@ def main():
     except Exception:
         sys.exit(0)
 
-    studio = AddCamStudio()
+    studio = AddCamStudio(web_port=args.port, web_pin=args.pin, recordings_dir=args.recordings or None)
     studio.run()
 
 

@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AddCam 2 Web Host • Offline Studio</title>
+    <style>
+        /* Federal Standard Blue Palette */
+        :root {
+            --bg-deep: #004472;
+            --bg-dark: #003254;
+            --well: #0F4267;
+            --card: #09568D;
+            --raised: #0D649E;
+            --border: #3B6BA5;
+            --cyan: #0090C7;
+            --cyan-light: #47ADD5;
+            --action: #0065B1;
+            --text: #F6FBFF;
+            --text-soft: #D6E9FA;
+            --text-muted: #8EB1D6;
+            --ok: #2CF59B;
+            --gold: #FFCC00;
+            --red: #E32934;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: radial-gradient(circle at 20% 0%, #09568D 0%, var(--bg-deep) 55%, var(--bg-dark) 100%);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: var(--well);
+            border-bottom: 1.5px solid var(--border);
+            padding: 12px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 800;
+            font-size: 16px;
+            letter-spacing: 0.03em;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--ok);
+            box-shadow: 0 0 10px var(--ok);
+        }
+
+        .pill-badge {
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--cyan-light);
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+
+        .toolbar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .grp {
+            display: flex;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            padding: 3px;
+            gap: 2px;
+        }
+
+        button, .btn-link {
+            background: transparent;
+            color: var(--text-soft);
+            border: none;
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background 0.15s, transform 0.1s;
+        }
+
+        button:hover, .btn-link:hover { background: var(--raised); color: var(--text); }
+        button.active { background: var(--cyan); color: var(--text); }
+        button.ok { background: var(--action); border: 1px solid var(--cyan-light); color: var(--text); }
+        button.rec-on { background: var(--red); color: var(--text); }
+        button.warn { background: var(--gold); color: var(--bg-dark); }
+
+        main {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 330px;
+            gap: 14px;
+            padding: 14px 18px;
+        }
+
+        @media (max-width: 980px) {
+            main { grid-template-columns: 1fr; }
+        }
+
+        .stage-card {
+            background: var(--well);
+            border: 1.5px solid var(--border);
+            border-radius: 14px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .stage-top {
+            padding: 10px 14px;
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .stage-wrap {
+            flex: 1;
+            min-height: 440px;
+            background: var(--bg-dark);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        #liveFeed {
+            width: 100%;
+            height: 100%;
+            max-height: 70vh;
+            object-fit: contain;
+            display: block;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .panel {
+            background: var(--card);
+            border: 1.5px solid var(--border);
+            border-radius: 14px;
+            padding: 13px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .panel h3 {
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--cyan-light);
+            letter-spacing: 0.03em;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .ip-row {
+            display: flex;
+            gap: 6px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            background: var(--well);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            padding: 7px 10px;
+            font-size: 13px;
+        }
+
+        input::placeholder { color: var(--text-muted); }
+
+        .cam-item {
+            background: var(--well);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .cam-item.rec { border-color: var(--red); }
+
+        .cam-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .cam-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .cam-actions {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+        }
+
+        .cam-actions button {
+            background: var(--raised);
+            border: 1px solid var(--border);
+            font-size: 11px;
+            padding: 5px 6px;
+        }
+
+        .cam-actions button.rec-on {
+            background: var(--red);
+            border-color: #FF6B78;
+        }
+
+        .tv-url {
+            background: var(--well);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 7px 10px;
+            font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+            font-size: 12px;
+            color: var(--ok);
+            word-break: break-all;
+        }
+
+        .hint-txt { font-size: 11px; color: var(--text-soft); line-height: 1.4; }
+
+        /* Recordings Modal */
+        .modal-bg {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 24, 48, 0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 50;
+        }
+
+        .modal-bg.open { display: flex; }
+
+        .modal {
+            background: var(--card);
+            border: 2px solid var(--cyan-light);
+            border-radius: 16px;
+            max-width: 820px;
+            width: 100%;
+            max-height: 88vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .modal-hdr {
+            padding: 14px 18px;
+            background: var(--well);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-body {
+            padding: 14px 18px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .rec-row {
+            background: var(--well);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .rec-name { font-size: 13px; font-weight: 700; }
+        .rec-info { font-size: 11px; color: var(--text-muted); }
+
+        #player {
+            width: 100%;
+            max-height: 360px;
+            border-radius: 10px;
+            background: #000;
+            display: none;
+        }
+
+        footer {
+            background: var(--bg-dark);
+            border-top: 1px solid var(--border);
+            padding: 8px 18px;
+            font-size: 11px;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="brand">
+            <span class="dot"></span>
+            <span>AddCam 2 Web Host</span>
+            <span class="pill-badge" id="statusPill">0 CAM • OFFLINE LAN</span>
+        </div>
+        <div class="toolbar">
+            <button class="ok" id="btnRecordings" onclick="openRecordings()"></button>
+            <div class="grp">
+                <button id="langEN" onclick="setLang('EN')">EN</button>
+                <button id="langDE" onclick="setLang('DE')">DE</button>
+                <button id="langPL" onclick="setLang('PL')">PL</button>
+            </div>
+            <button class="ok" onclick="toggleFs()" id="btnFs">⛶ FULL</button>
+        </div>
+    </header>
+
+    <main>
+        <section class="stage-card">
+            <div class="stage-top">
+                <div class="grp">
+                    <button id="layGrid" onclick="setLayout('grid')">2×2</button>
+                    <button id="layGrid9" onclick="setLayout('grid9')">3×3</button>
+                    <button id="layCols" onclick="setLayout('columns')">3 Col</button>
+                    <button id="layPan" onclick="setLayout('panorama')">Panorama</button>
+                    <button id="laySingle" onclick="setLayout('single')">Single</button>
+                </div>
+                <div class="grp">
+                    <button id="pg0" onclick="setPage(0)">1–3</button>
+                    <button id="pg1" onclick="setPage(1)">4–6</button>
+                    <button id="pg2" onclick="setPage(2)">7–9</button>
+                </div>
+                <div class="grp">
+                    <button id="aud0" class="active" onclick="setAudio(0)">🔇</button>
+                    <button id="aud1" onclick="setAudio(1)">🔊1</button>
+                    <button id="aud2" onclick="setAudio(2)">🔊2</button>
+                    <button id="aud3" onclick="setAudio(3)">🔊3</button>
+                    <button id="aud4" onclick="setAudio(4)">🔊4</button>
+                </div>
+            </div>
+            <div class="stage-wrap">
+                <img id="liveFeed" src="/stream" alt="AddCam 2 Live Stream" />
+            </div>
+        </section>
+
+        <aside class="sidebar">
+            <div class="panel">
+                <h3><span id="hdrConnect"></span><span id="scanBadge" class="cam-sub"></span></h3>
+                <button class="ok" id="btnScan" onclick="triggerScan()"></button>
+                <div class="ip-row">
+                    <input type="text" id="ipInput" placeholder="camera-ip" autocomplete="off" />
+                    <button class="ok" id="btnAddIp" onclick="connectIp()"></button>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3 id="hdrCams"></h3>
+                <div id="camList"></div>
+            </div>
+
+            <div class="panel">
+                <h3 id="hdrTv"></h3>
+                <div class="hint-txt" id="tvHint"></div>
+                <div id="tvUrls"></div>
+            </div>
+        </aside>
+    </main>
+
+    <footer>
+        <span id="footPorts">TCP 59200 Video • 59201 Audio • 59202 Beacon • 59203 Control</span>
+        <span id="footRecDir"></span>
+    </footer>
+
+    <audio id="audioPlayer" preload="none"></audio>
+
+    <div class="modal-bg" id="recModal">
+        <div class="modal">
+            <div class="modal-hdr">
+                <strong id="recModalTitle"></strong>
+                <button class="ok" onclick="closeRecordings()" id="btnCloseRec"></button>
+            </div>
+            <div class="modal-body">
+                <video id="player" controls playsinline></video>
+                <div id="recList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const I18N = {
+            EN: {
+                recordings: "🎬 Recordings",
+                hdrConnect: "ADD / DISCOVER CAMERAS",
+                scanBtn: "🔍 Scan Local Wi-Fi & USB",
+                scanning: "Scanning...",
+                addBtn: "Connect",
+                ipPlaceholder: "e.g. phone-ip",
+                hdrCams: "CONNECTED CAMERAS",
+                noCams: "No cameras connected yet. Start AddCam 2 in CAMERA mode on a phone in the same LAN or via USB.",
+                hdrTv: "LG TV / SMART TV ACCESS",
+                tvHint: "Enter this host IP in AddCamLGTV or open the URL below in any Smart TV browser:",
+                btnRec: "● REC",
+                btnStop: "■ STOP",
+                btnCam: "CAM",
+                btnTorch: "TORCH",
+                btnRot: "ROT 90°",
+                btnScr: "SCREEN",
+                btnDisc: "DROP",
+                layCols: "3 Col",
+                layPan: "Panorama",
+                laySingle: "Single",
+                recModalTitle: "Saved MP4 Recordings",
+                close: "Close",
+                play: "Play",
+                download: "Download",
+                del: "Delete",
+                noRecs: "No MP4 recordings saved yet.",
+                camWord: "CAM",
+                recDirLabel: "Recordings: ",
+                offlineTag: "OFFLINE LAN",
+                full: "⛶ FULL"
+            },
+            DE: {
+                recordings: "🎬 Aufnahmen",
+                hdrConnect: "KAMERAS SUCHEN / HINZUFÜGEN",
+                scanBtn: "🔍 Lokales WLAN & USB scannen",
+                scanning: "Scanne...",
+                addBtn: "Verbinden",
+                ipPlaceholder: "z. B. telefon-ip",
+                hdrCams: "VERBUNDENE KAMERAS",
+                noCams: "Noch keine Kameras verbunden. AddCam 2 im KAMERA-Modus im selben LAN oder per USB starten.",
+                hdrTv: "LG TV / SMART-TV-ZUGRIFF",
+                tvHint: "Diese Host-IP in AddCamLGTV eingeben oder folgende URL im TV-Browser öffnen:",
+                btnRec: "● AUFN",
+                btnStop: "■ STOP",
+                btnCam: "KAM",
+                btnTorch: "LICHT",
+                btnRot: "90°",
+                btnScr: "DISP",
+                btnDisc: "TRENN",
+                layCols: "3 Sp.",
+                layPan: "Panorama",
+                laySingle: "Einzel",
+                recModalTitle: "Gespeicherte MP4-Aufnahmen",
+                close: "Schließen",
+                play: "Abspielen",
+                download: "Download",
+                del: "Löschen",
+                noRecs: "Noch keine MP4-Aufnahmen vorhanden.",
+                camWord: "KAM",
+                recDirLabel: "Aufnahmen: ",
+                offlineTag: "OFFLINE-LAN",
+                full: "⛶ VOLL"
+            },
+            PL: {
+                recordings: "🎬 Nagrania",
+                hdrConnect: "WYKRYJ / DODAJ KAMERY",
+                scanBtn: "🔍 Skanuj lokalne Wi-Fi i USB",
+                scanning: "Skanowanie...",
+                addBtn: "Połącz",
+                ipPlaceholder: "np. ip-telefonu",
+                hdrCams: "POŁĄCZONE KAMERY",
+                noCams: "Brak połączonych kamer. Włącz AddCam 2 w trybie NADAJĘ w tej samej sieci LAN lub przez USB.",
+                hdrTv: "DOSTĘP LG TV / SMART TV",
+                tvHint: "Wpisz IP tego hosta w AddCamLGTV albo otwórz poniższy adres w przeglądarce TV:",
+                btnRec: "● NAGRAJ",
+                btnStop: "■ STOP",
+                btnCam: "KAM",
+                btnTorch: "LATARKA",
+                btnRot: "OBRÓT 90°",
+                btnScr: "EKRAN",
+                btnDisc: "ROZŁĄCZ",
+                layCols: "3 Kol",
+                layPan: "Panorama",
+                laySingle: "1 Kam",
+                recModalTitle: "Zapisane nagrania MP4",
+                close: "Zamknij",
+                play: "Graj",
+                download: "Pobierz",
+                del: "Usuń",
+                noRecs: "Brak zapisanych nagrań MP4.",
+                camWord: "KAM",
+                recDirLabel: "Nagrania: ",
+                offlineTag: "OFFLINE LAN",
+                full: "⛶ FULL"
+            }
+        };
+
+        function detectLang() {
+            const saved = localStorage.getItem("addcam_web_lang");
+            if (saved && I18N[saved]) return saved;
+            const nav = (navigator.language || "en").toLowerCase();
+            if (nav.startsWith("pl")) return "PL";
+            if (nav.startsWith("de")) return "DE";
+            return "EN";
+        }
+
+        let lang = detectLang();
+        let lastStatus = null;
+        function t() { return I18N[lang] || I18N.EN; }
+
+        function setLang(code) {
+            if (!I18N[code]) return;
+            lang = code;
+            localStorage.setItem("addcam_web_lang", code);
+            document.documentElement.lang = code.toLowerCase();
+            ["EN", "DE", "PL"].forEach(c => document.getElementById("lang" + c).classList.toggle("active", c === code));
+            const d = t();
+            document.getElementById("hdrConnect").textContent = d.hdrConnect;
+            document.getElementById("btnScan").textContent = d.scanBtn;
+            document.getElementById("btnAddIp").textContent = d.addBtn;
+            document.getElementById("ipInput").placeholder = d.ipPlaceholder;
+            document.getElementById("hdrCams").textContent = d.hdrCams;
+            document.getElementById("hdrTv").textContent = d.hdrTv;
+            document.getElementById("tvHint").textContent = d.tvHint;
+            document.getElementById("layCols").textContent = d.layCols;
+            document.getElementById("layPan").textContent = d.layPan;
+            document.getElementById("laySingle").textContent = d.laySingle;
+            document.getElementById("recModalTitle").textContent = d.recModalTitle;
+            document.getElementById("btnCloseRec").textContent = d.close;
+            document.getElementById("btnFs").textContent = d.full;
+            if (lastStatus) renderStatus(lastStatus);
+        }
+
+        function setLayout(mode) {
+            fetch("/set_layout?mode=" + mode).then(() => pollStatus());
+        }
+
+        function setPage(p) {
+            fetch("/set_layout?page=" + p).then(() => pollStatus());
+        }
+
+        function setAudio(ch) {
+            document.querySelectorAll("[id^='aud']").forEach(b => b.classList.remove("active"));
+            const btn = document.getElementById("aud" + ch);
+            if (btn) btn.classList.add("active");
+            const ap = document.getElementById("audioPlayer");
+            if (ch === 0) {
+                ap.pause();
+                ap.src = "";
+            } else {
+                ap.src = "/audio.wav?ch=" + ch + "&ts=" + Date.now();
+                ap.play().catch(() => {});
+            }
+        }
+
+        function camAction(slot, action) {
+            fetch("/api/camera/" + slot + "/" + action, { method: "POST" }).then(() => pollStatus());
+        }
+
+        function triggerScan() {
+            fetch("/api/scan", { method: "POST" }).then(() => pollStatus());
+        }
+
+        function connectIp() {
+            const val = (document.getElementById("ipInput").value || "").trim();
+            if (!val) return;
+            fetch("/api/connect", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ ip: val })
+            }).then(() => {
+                document.getElementById("ipInput").value = "";
+                setTimeout(pollStatus, 500);
+            });
+        }
+
+        function toggleFs() {
+            const el = document.getElementById("liveFeed");
+            if (!document.fullscreenElement) {
+                (el.requestFullscreen || document.documentElement.requestFullscreen).call(el);
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        function fmtBytes(n) {
+            if (n > 1e6) return (n / 1e6).toFixed(1) + " MB";
+            if (n > 1e3) return (n / 1e3).toFixed(0) + " KB";
+            return n + " B";
+        }
+
+        function renderStatus(s) {
+            const d = t();
+            document.getElementById("statusPill").textContent = `${s.activeCameras} ${d.camWord} • ${d.offlineTag}`;
+            document.getElementById("btnRecordings").textContent = `${d.recordings} (${s.recordingsCount})`;
+            document.getElementById("scanBadge").textContent = s.scanning ? d.scanning : "";
+            document.getElementById("footRecDir").textContent = d.recDirLabel + s.recordingsDir;
+
+            const layMap = { grid: "layGrid", grid9: "layGrid9", columns: "layCols", panorama: "layPan", single: "laySingle" };
+            Object.values(layMap).forEach(id => document.getElementById(id).classList.remove("active"));
+            if (layMap[s.layout]) document.getElementById(layMap[s.layout]).classList.add("active");
+            [0, 1, 2].forEach(p => document.getElementById("pg" + p).classList.toggle("active", s.page === p));
+
+            const camList = document.getElementById("camList");
+            camList.innerHTML = "";
+            if (!s.cameras.length) {
+                const p = document.createElement("div");
+                p.className = "hint-txt";
+                p.textContent = d.noCams;
+                camList.appendChild(p);
+            } else {
+                s.cameras.forEach(c => {
+                    const card = document.createElement("div");
+                    card.className = "cam-item" + (c.recording ? " rec" : "");
+                    card.innerHTML = `
+                        <div class="cam-meta">
+                            <span>[${c.slot}] ${escapeHtml(c.name)}</span>
+                            <span style="color:${c.recording ? '#FF6B78' : '#2CF59B'}">${c.battery}%${c.charging ? '⚡' : ''} • ${c.fps} FPS</span>
+                        </div>
+                        <div class="cam-sub">${escapeHtml(c.ip)} • ${c.cameraFacing} • ${c.rotation}°</div>
+                        <div class="cam-actions">
+                            <button class="${c.recording ? 'rec-on' : ''}" onclick="camAction(${c.slot},'record')">${c.recording ? d.btnStop : d.btnRec}</button>
+                            <button onclick="camAction(${c.slot},'camera')">${d.btnCam}</button>
+                            <button onclick="camAction(${c.slot},'torch')">${d.btnTorch}</button>
+                            <button onclick="camAction(${c.slot},'rotate')">${d.btnRot}</button>
+                            <button onclick="camAction(${c.slot},'screen')">${d.btnScr}</button>
+                            <button onclick="camAction(${c.slot},'disconnect')">${d.btnDisc}</button>
+                        </div>
+                    `;
+                    camList.appendChild(card);
+                });
+            }
+
+            const tvUrls = document.getElementById("tvUrls");
+            tvUrls.innerHTML = "";
+            const port = location.port || "8888";
+            const urls = (s.hostIps && s.hostIps.length ? s.hostIps : [location.hostname]).map(ip => `http://${ip}:${port}`);
+            urls.forEach(u => {
+                const div = document.createElement("div");
+                div.className = "tv-url";
+                div.textContent = u;
+                tvUrls.appendChild(div);
+            });
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+        }
+
+        function pollStatus() {
+            fetch("/api/status").then(r => r.json()).then(d => {
+                if (d && d.ok) {
+                    lastStatus = d;
+                    renderStatus(d);
+                }
+            }).catch(() => {});
+        }
+
+        function openRecordings() {
+            document.getElementById("recModal").classList.add("open");
+            loadRecordings();
+        }
+
+        function closeRecordings() {
+            const p = document.getElementById("player");
+            p.pause();
+            p.src = "";
+            p.style.display = "none";
+            document.getElementById("recModal").classList.remove("open");
+        }
+
+        function loadRecordings() {
+            const d = t();
+            fetch("/api/recordings").then(r => r.json()).then(data => {
+                const list = document.getElementById("recList");
+                list.innerHTML = "";
+                if (!data.recordings || !data.recordings.length) {
+                    const msg = document.createElement("div");
+                    msg.className = "hint-txt";
+                    msg.textContent = d.noRecs;
+                    list.appendChild(msg);
+                    return;
+                }
+                data.recordings.forEach(rec => {
+                    const row = document.createElement("div");
+                    row.className = "rec-row";
+                    row.innerHTML = `
+                        <div>
+                            <div class="rec-name">${escapeHtml(rec.name)}</div>
+                            <div class="rec-info">${rec.modified} • ${fmtBytes(rec.sizeBytes)}</div>
+                        </div>
+                        <div class="grp">
+                            <button class="ok" onclick="playRec('${encodeURIComponent(rec.name)}')">${d.play}</button>
+                            <a class="btn-link" href="/recordings/${encodeURIComponent(rec.name)}?dl=1">${d.download}</a>
+                            <button onclick="delRec('${encodeURIComponent(rec.name)}')">${d.del}</button>
+                        </div>
+                    `;
+                    list.appendChild(row);
+                });
+            });
+        }
+
+        function playRec(enc) {
+            const p = document.getElementById("player");
+            p.src = "/recordings/" + enc;
+            p.style.display = "block";
+            p.play().catch(() => {});
+        }
+
+        function delRec(enc) {
+            fetch("/recordings/" + enc, { method: "DELETE" }).then(() => {
+                loadRecordings();
+                pollStatus();
+            });
+        }
+
+        // MJPEG fallback if browser interrupts stream
+        const liveFeed = document.getElementById("liveFeed");
+        liveFeed.onerror = function() {
+            setTimeout(() => {
+                liveFeed.src = "/stream?ts=" + Date.now();
+            }, 1500);
+        };
+
+        document.getElementById("ipInput").addEventListener("keydown", e => {
+            if (e.key === "Enter") connectIp();
+        });
+
+        setLang(lang);
+        pollStatus();
+        setInterval(pollStatus, 2000);
+    </script>
+</body>
+</html>

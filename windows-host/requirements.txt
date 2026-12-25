@@ -2,4 +2,5 @@ opencv-python
 numpy
 imageio-ffmpeg
 soundcard
+flask>=3.0.0
 pyinstaller
