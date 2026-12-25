@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AddCamLGTV • Offline Multi-Camera Monitor</title>
+    <style>
+        /* Federal Standard Blue Palette */
+        :root {
+            --bg-deep: #004472;
+            --bg-well: #0F4267;
+            --surface: #09568D;
+            --border: #3B6BA5;
+            --cyan: #0090C7;
+            --cyan-light: #47ADD5;
+            --action: #0065B1;
+            --text: #F6FBFF;
+            --text-soft: #D6E9FA;
+            --text-muted: #8EB1D6;
+            --ok: #2CF59B;
+            --gold: #FFCC00;
+            --alert: #E32934;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background: radial-gradient(circle at 50% 35%, #09568D 0%, #004472 58%, #003254 100%);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Language switcher (top-right on radar, persistent across views) */
+        #lang-bar {
+            position: fixed;
+            top: 26px;
+            right: 32px;
+            display: flex;
+            gap: 6px;
+            background: var(--bg-well);
+            border: 1.5px solid var(--border);
+            padding: 5px;
+            border-radius: 14px;
+            z-index: 40;
+            box-shadow: 0 6px 24px rgba(0, 24, 48, 0.45);
+        }
+
+        .lang-btn {
+            background: transparent;
+            color: var(--text-muted);
+            border: none;
+            padding: 8px 16px;
+            border-radius: 10px;
+            font-size: 1.05vw;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .lang-btn.active {
+            background: var(--cyan);
+            color: var(--text);
+        }
+
+        .lang-btn:focus, .lang-btn:hover {
+            outline: 2px solid var(--gold);
+            color: var(--text);
+        }
+
+        /* Stream view (full screen) */
+        #stream-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            display: none;
+            background: #002742;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+
+        #stream-img {
+            width: 100vw;
+            height: 100vh;
+            object-fit: contain;
+            background: #002742;
+        }
+
+        /* Radar discovery view */
+        #radar-container {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            width: 82vw;
+            max-width: 1120px;
+            z-index: 5;
+        }
+
+        .radar-box {
+            position: relative;
+            width: 184px;
+            height: 184px;
+            border-radius: 50%;
+            border: 3px solid rgba(71, 173, 213, 0.55);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 28px;
+            background: radial-gradient(circle, rgba(0, 144, 199, 0.25) 0%, rgba(15, 66, 103, 0.1) 70%);
+            box-shadow: 0 0 60px rgba(71, 173, 213, 0.28);
+        }
+
+        .radar-ring {
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 1.5px dashed rgba(142, 177, 214, 0.45);
+        }
+
+        .radar-sweep {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border-top: 4px solid var(--cyan-light);
+            border-right: 2px solid transparent;
+            animation: spin 1.9s linear infinite;
+        }
+
+        .radar-dot {
+            width: 22px;
+            height: 22px;
+            background: var(--ok);
+            border-radius: 50%;
+            box-shadow: 0 0 22px var(--ok);
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        h1 {
+            font-size: 3.1vw;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            margin-bottom: 12px;
+            color: var(--text);
+            text-transform: uppercase;
+            text-shadow: 0 4px 24px rgba(0, 20, 40, 0.5);
+        }
+
+        h1 span.accent {
+            color: var(--cyan-light);
+        }
+
+        p.sub {
+            font-size: 1.45vw;
+            font-weight: 400;
+            color: var(--text-soft);
+            margin-bottom: 24px;
+            line-height: 1.45;
+            max-width: 900px;
+        }
+
+        .scanning-badge {
+            background: var(--bg-well);
+            border: 1.5px solid var(--border);
+            padding: 12px 30px;
+            border-radius: 30px;
+            font-size: 1.25vw;
+            color: var(--ok);
+            font-weight: 600;
+            margin-bottom: 22px;
+        }
+
+        /* Manual host IP entry card */
+        .manual-panel {
+            background: var(--surface);
+            border: 1.5px solid var(--border);
+            border-radius: 18px;
+            padding: 18px 26px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            box-shadow: 0 10px 30px rgba(0, 20, 40, 0.35);
+            margin-bottom: 18px;
+        }
+
+        .manual-label {
+            font-size: 1.1vw;
+            color: var(--text-soft);
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        #manual-ip {
+            background: var(--bg-well);
+            border: 1.5px solid var(--cyan-light);
+            border-radius: 10px;
+            color: var(--text);
+            font-size: 1.25vw;
+            font-weight: 600;
+            padding: 10px 16px;
+            width: 280px;
+            user-select: text;
+            -webkit-user-select: text;
+            text-align: center;
+            letter-spacing: 0.04em;
+        }
+
+        #manual-ip::placeholder {
+            color: var(--text-muted);
+        }
+
+        #btn-connect-ip, #btn-rescan {
+            background: var(--action);
+            color: var(--text);
+            border: 1.5px solid var(--cyan-light);
+            border-radius: 10px;
+            padding: 11px 22px;
+            font-size: 1.1vw;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: transform 0.15s ease, background 0.15s ease;
+        }
+
+        #btn-rescan {
+            background: var(--bg-well);
+            border-color: var(--border);
+        }
+
+        #btn-connect-ip:focus, #btn-connect-ip:hover,
+        #btn-rescan:focus, #btn-rescan:hover {
+            background: var(--cyan);
+            border-color: var(--gold);
+            transform: scale(1.04);
+        }
+
+        .hint-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 14px;
+            margin-top: 8px;
+        }
+
+        .hint-chip {
+            background: rgba(15, 66, 103, 0.78);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 7px 14px;
+            font-size: 0.95vw;
+            color: var(--text-soft);
+        }
+
+        .hint-chip b {
+            color: var(--gold);
+        }
+
+        /* Live HUD (auto-hide) */
+        #hud-badge {
+            position: fixed;
+            top: 24px;
+            left: 28px;
+            background: rgba(9, 86, 141, 0.92);
+            border: 1.5px solid var(--cyan-light);
+            padding: 10px 22px;
+            border-radius: 30px;
+            font-size: 1.15vw;
+            font-weight: 700;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            z-index: 25;
+            pointer-events: none;
+            box-shadow: 0 6px 24px rgba(0, 20, 40, 0.6);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .live-dot {
+            width: 12px;
+            height: 12px;
+            background: var(--ok);
+            border-radius: 50%;
+            box-shadow: 0 0 12px var(--ok);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(0.85); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        #hud-controls {
+            position: fixed;
+            top: 24px;
+            right: 28px;
+            display: flex;
+            gap: 12px;
+            z-index: 25;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .hud-btn {
+            background: rgba(15, 66, 103, 0.94);
+            border: 1.5px solid var(--cyan-light);
+            color: var(--text);
+            padding: 10px 18px;
+            border-radius: 24px;
+            font-size: 1.05vw;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 16px rgba(0, 20, 40, 0.55);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.18s ease;
+        }
+
+        .hud-btn:hover, .hud-btn:focus {
+            border-color: var(--gold);
+            background: var(--cyan);
+            transform: scale(1.04);
+        }
+
+        #toast-banner {
+            position: fixed;
+            bottom: 34px;
+            background: rgba(9, 86, 141, 0.95);
+            border: 1.5px solid var(--cyan-light);
+            padding: 14px 32px;
+            border-radius: 40px;
+            font-size: 1.3vw;
+            font-weight: 600;
+            color: var(--text);
+            transition: opacity 0.35s ease, transform 0.35s ease;
+            opacity: 0;
+            transform: translateY(18px);
+            pointer-events: none;
+            z-index: 30;
+            box-shadow: 0 6px 26px rgba(0, 20, 40, 0.7);
+        }
+
+        #toast-banner.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <div id="lang-bar">
+        <button class="lang-btn" id="lang-EN" tabindex="0" onclick="setLang('EN')">EN</button>
+        <button class="lang-btn" id="lang-DE" tabindex="0" onclick="setLang('DE')">DE</button>
+        <button class="lang-btn" id="lang-PL" tabindex="0" onclick="setLang('PL')">PL</button>
+    </div>
+
+    <div id="hud-badge">
+        <span class="live-dot"></span>
+        <span id="hud-text">ADDCAM LIVE</span>
+    </div>
+
+    <div id="hud-controls">
+        <div id="btn-layout" class="hud-btn" tabindex="0"></div>
+        <div id="btn-rotate" class="hud-btn" tabindex="0"></div>
+        <div id="btn-audio" class="hud-btn" tabindex="0"></div>
+        <div id="btn-hud-lang" class="hud-btn" tabindex="0">🌐 EN</div>
+    </div>
+
+    <div id="toast-banner">---</div>
+
+    <!-- Radar discovery screen -->
+    <div id="radar-container">
+        <div class="radar-box">
+            <div class="radar-ring"></div>
+            <div class="radar-sweep"></div>
+            <div class="radar-dot"></div>
+        </div>
+        <h1>AddCam <span class="accent">LG TV</span></h1>
+        <p class="sub" id="radar-sub"></p>
+        <div id="scan-status" class="scanning-badge"></div>
+
+        <div class="manual-panel">
+            <span class="manual-label" id="manual-label"></span>
+            <input id="manual-ip" type="text" placeholder="host-ip" tabindex="0" autocomplete="off" />
+            <button id="btn-connect-ip" tabindex="0"></button>
+            <button id="btn-rescan" tabindex="0"></button>
+        </div>
+
+        <div class="hint-row" id="hint-row"></div>
+    </div>
+
+    <!-- Live stream view -->
+    <div id="stream-container">
+        <img id="stream-img" alt="AddCam Stream" src="">
+        <audio id="stream-audio"></audio>
+    </div>
+
+    <script>
+        var I18N = {
+            EN: {
+                sub: "Searching your local network for an active AddCam 2 Host (port 8888).<br>Works 100% offline — start HOST mode on your phone and the feed appears automatically.",
+                scanningIdle: "Auto-scan ready — waiting for host...",
+                scanningSubnet: "Scanning subnet: ",
+                manualLabel: "Host IP:",
+                manualPlaceholder: "e.g. host-ip",
+                connectBtn: "Connect",
+                rescanBtn: "Rescan",
+                rotateBtn: "📐 Rotate 90°",
+                audioOff: "🔇 Audio: OFF",
+                audioOn: "🔊 Audio: ON (CH",
+                toastConnected: "Connected to AddCam 2: ",
+                toastLost: "Signal lost — rescanning LAN...",
+                toastLayout: "Layout: ",
+                toastRotate: "📐 Rotating camera ",
+                toastAudioOff: "Audio: MUTED",
+                toastAudioOn: "Audio: LIVE (Camera ",
+                toastAudioCh: "Selected audio channel: ",
+                toastMutedSuffix: " (Muted)",
+                toastRescan: "Scanning network for AddCam 2 Host...",
+                toastInvalidIp: "Enter a valid host IP address",
+                hints: [
+                    ["BLUE / OK", "Cycle layout"],
+                    ["GREEN", "Rotate 90°"],
+                    ["YELLOW", "Mute / Audio"],
+                    ["1–3", "Audio channel"],
+                    ["RED", "Rescan LAN"]
+                ],
+                layouts: [
+                    "3 Columns (Vertical)",
+                    "Panorama (Main: Host)",
+                    "Panorama (Main: Cam 1)",
+                    "Panorama (Main: Cam 2)",
+                    "Fullscreen (Cam 1)",
+                    "Fullscreen (Cam 2)",
+                    "Fullscreen (Host)"
+                ]
+            },
+            DE: {
+                sub: "Suche im lokalen Netzwerk nach einem aktiven AddCam 2 Host (Port 8888).<br>100% offline — HOST-Modus auf dem Telefon starten, Bild erscheint automatisch.",
+                scanningIdle: "Auto-Scan bereit — warte auf Host...",
+                scanningSubnet: "Scanne Subnetz: ",
+                manualLabel: "Host-IP:",
+                manualPlaceholder: "z. B. host-ip",
+                connectBtn: "Verbinden",
+                rescanBtn: "Neu scannen",
+                rotateBtn: "📐 90° drehen",
+                audioOff: "🔇 Audio: AUS",
+                audioOn: "🔊 Audio: EIN (K",
+                toastConnected: "Verbunden mit AddCam 2: ",
+                toastLost: "Signal verloren — scanne LAN...",
+                toastLayout: "Layout: ",
+                toastRotate: "📐 Drehe Kamera ",
+                toastAudioOff: "Audio: STUMM",
+                toastAudioOn: "Audio: LIVE (Kamera ",
+                toastAudioCh: "Audiokanal gewählt: ",
+                toastMutedSuffix: " (Stumm)",
+                toastRescan: "Suche im Netzwerk nach AddCam 2 Host...",
+                toastInvalidIp: "Gültige Host-IP eingeben",
+                hints: [
+                    ["BLAU / OK", "Layout wechseln"],
+                    ["GRÜN", "90° drehen"],
+                    ["GELB", "Ton / Stumm"],
+                    ["1–3", "Audiokanal"],
+                    ["ROT", "LAN scannen"]
+                ],
+                layouts: [
+                    "3 Spalten (Vertikal)",
+                    "Panorama (Haupt: Host)",
+                    "Panorama (Haupt: Kam 1)",
+                    "Panorama (Haupt: Kam 2)",
+                    "Vollbild (Kam 1)",
+                    "Vollbild (Kam 2)",
+                    "Vollbild (Host)"
+                ]
+            },
+            PL: {
+                sub: "Wyszukiwanie aktywnego Hosta AddCam 2 w sieci lokalnej (port 8888).<br>Działa w 100% offline — włącz tryb HOST na telefonie, obraz pojawi się samoczynnie.",
+                scanningIdle: "Auto-skaner gotowy — oczekuje na hosta...",
+                scanningSubnet: "Skanowanie sieci: ",
+                manualLabel: "IP Hosta:",
+                manualPlaceholder: "np. ip-hosta",
+                connectBtn: "Połącz",
+                rescanBtn: "Skanuj",
+                rotateBtn: "📐 Obróć 90°",
+                audioOff: "🔇 Dźwięk: WYŁ",
+                audioOn: "🔊 Dźwięk: WŁ (K",
+                toastConnected: "Połączono z AddCam 2: ",
+                toastLost: "Utracono sygnał — szukam stacji...",
+                toastLayout: "Układ: ",
+                toastRotate: "📐 Obrót kamery ",
+                toastAudioOff: "Dźwięk: WYCISZONY",
+                toastAudioOn: "Dźwięk: ODSŁUCH (Kamera ",
+                toastAudioCh: "Wybrano kanał audio: ",
+                toastMutedSuffix: " (Wyciszony)",
+                toastRescan: "Ponowne wyszukiwanie Hosta AddCam 2...",
+                toastInvalidIp: "Wpisz poprawny adres IP hosta",
+                hints: [
+                    ["NIEBIESKI / OK", "Układ widoku"],
+                    ["ZIELONY", "Obróć 90°"],
+                    ["ŻÓŁTY", "Dźwięk / Mute"],
+                    ["1–3", "Kanał audio"],
+                    ["CZERWONY", "Skanuj LAN"]
+                ],
+                layouts: [
+                    "3 Kolumny (Pion)",
+                    "Panorama (Dół: Host)",
+                    "Panorama (Dół: Kam 1)",
+                    "Panorama (Dół: Kam 2)",
+                    "Pełny ekran (Kam 1)",
+                    "Pełny ekran (Kam 2)",
+                    "Pełny ekran (Host)"
+                ]
+            }
+        };
+
+        var LAYOUT_META = [
+            { id: "columns", mode: "columns", slot: 1 },
+            { id: "panorama_3", mode: "panorama", slot: 3 },
+            { id: "panorama_1", mode: "panorama", slot: 1 },
+            { id: "panorama_2", mode: "panorama", slot: 2 },
+            { id: "single_1", mode: "single", slot: 1 },
+            { id: "single_2", mode: "single", slot: 2 },
+            { id: "single_3", mode: "single", slot: 3 }
+        ];
+
+        function detectInitialLang() {
+            var saved = localStorage.getItem("addcam_lang");
+            if (saved && I18N[saved]) return saved;
+            var nav = (navigator.language || "en").toLowerCase();
+            if (nav.indexOf("pl") === 0) return "PL";
+            if (nav.indexOf("de") === 0) return "DE";
+            return "EN";
+        }
+
+        var currentLang = detectInitialLang();
+        var currentHost = localStorage.getItem("addcam_last_host") || "";
+        var isConnected = false;
+        var scanInterval = null;
+        var activeLayoutIdx = 0;
+        var isAudioMuted = true;
+        var currentAudioCh = 1;
+        var subnetPrefix = "";
+
+        var langBar = document.getElementById("lang-bar");
+        var radarContainer = document.getElementById("radar-container");
+        var streamContainer = document.getElementById("stream-container");
+        var streamImg = document.getElementById("stream-img");
+        var streamAudio = document.getElementById("stream-audio");
+        var hudBadge = document.getElementById("hud-badge");
+        var hudControls = document.getElementById("hud-controls");
+        var hudText = document.getElementById("hud-text");
+        var scanStatusEl = document.getElementById("scan-status");
+        var toastEl = document.getElementById("toast-banner");
+        var btnLayout = document.getElementById("btn-layout");
+        var btnRotate = document.getElementById("btn-rotate");
+        var btnAudio = document.getElementById("btn-audio");
+        var btnHudLang = document.getElementById("btn-hud-lang");
+        var manualIpEl = document.getElementById("manual-ip");
+        var btnConnectIp = document.getElementById("btn-connect-ip");
+        var btnRescan = document.getElementById("btn-rescan");
+
+        function t() {
+            return I18N[currentLang] || I18N.EN;
+        }
+
+        function applyTranslations() {
+            var d = t();
+            document.documentElement.lang = currentLang.toLowerCase();
+            document.getElementById("radar-sub").innerHTML = d.sub;
+            document.getElementById("manual-label").textContent = d.manualLabel;
+            manualIpEl.placeholder = d.manualPlaceholder;
+            btnConnectIp.textContent = d.connectBtn;
+            btnRescan.textContent = d.rescanBtn;
+            btnLayout.textContent = "📺 " + d.layouts[activeLayoutIdx];
+            btnRotate.textContent = d.rotateBtn;
+            btnAudio.textContent = isAudioMuted ? d.audioOff : (d.audioOn + currentAudioCh + ")");
+            btnHudLang.textContent = "🌐 " + currentLang;
+            if (!isConnected) {
+                scanStatusEl.textContent = d.scanningIdle;
+            }
+            ["EN", "DE", "PL"].forEach(function(code) {
+                var el = document.getElementById("lang-" + code);
+                if (el) el.classList.toggle("active", code === currentLang);
+            });
+            var hintRow = document.getElementById("hint-row");
+            hintRow.innerHTML = "";
+            d.hints.forEach(function(pair) {
+                var chip = document.createElement("div");
+                chip.className = "hint-chip";
+                chip.innerHTML = "<b>" + pair[0] + "</b> • " + pair[1];
+                hintRow.appendChild(chip);
+            });
+        }
+
+        function setLang(code) {
+            if (!I18N[code]) return;
+            currentLang = code;
+            localStorage.setItem("addcam_lang", code);
+            applyTranslations();
+            if (isConnected) showHUD(3500);
+        }
+
+        function cycleLang() {
+            var order = ["EN", "DE", "PL"];
+            var next = order[(order.indexOf(currentLang) + 1) % order.length];
+            setLang(next);
+        }
+
+        var toastTimeout = null;
+        var hudTimeout = null;
+
+        function showHUD(duration) {
+            duration = duration || 3500;
+            hudBadge.style.opacity = "1";
+            hudControls.style.opacity = "1";
+            if (hudTimeout) clearTimeout(hudTimeout);
+            hudTimeout = setTimeout(function() {
+                hudBadge.style.opacity = "0";
+                hudControls.style.opacity = "0";
+            }, duration);
+        }
+
+        function showToast(text, duration) {
+            duration = duration || 3000;
+            toastEl.textContent = text;
+            toastEl.classList.add("show");
+            if (isConnected) showHUD(duration);
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(function() {
+                toastEl.classList.remove("show");
+            }, duration);
+        }
+
+        var activeProbes = [];
+        function checkAddCamHost(ip) {
+            if (isConnected || !ip) return;
+            try {
+                var controller = new AbortController();
+                var timeoutId = setTimeout(function() { controller.abort(); }, 1000);
+                fetch("http://" + ip + ":8888/frame.jpg", {
+                    method: "HEAD",
+                    cache: "no-store",
+                    signal: controller.signal
+                }).then(function(res) {
+                    clearTimeout(timeoutId);
+                    if (res.ok || res.status === 200) connectToHost(ip);
+                }).catch(function() { clearTimeout(timeoutId); });
+            } catch (e) {}
+
+            var probe = new Image();
+            activeProbes.push(probe);
+            if (activeProbes.length > 20) activeProbes.shift();
+            probe.onload = function() { connectToHost(ip); };
+            probe.src = "http://" + ip + ":8888/frame.jpg?t=" + Date.now();
+        }
+
+        var frameLoopTimer = null;
+        function startFrameLoop(ip) {
+            if (frameLoopTimer) clearTimeout(frameLoopTimer);
+            var consecutiveErrors = 0;
+
+            function loadNext() {
+                if (!isConnected || currentHost !== ip) return;
+                var next = new Image();
+                next.onload = function() {
+                    consecutiveErrors = 0;
+                    streamImg.src = next.src;
+                    frameLoopTimer = setTimeout(loadNext, 40);
+                };
+                next.onerror = function() {
+                    consecutiveErrors++;
+                    if (consecutiveErrors > 10) {
+                        disconnectToRadar(t().toastLost);
+                        return;
+                    }
+                    frameLoopTimer = setTimeout(loadNext, 500);
+                };
+                next.src = "http://" + ip + ":8888/frame.jpg?t=" + Date.now();
+            }
+            loadNext();
+        }
+
+        function disconnectToRadar(msg) {
+            isConnected = false;
+            streamContainer.style.display = "none";
+            radarContainer.style.display = "flex";
+            langBar.style.display = "flex";
+            if (msg) showToast(msg);
+            startAutoDiscovery();
+        }
+
+        function connectToHost(ip) {
+            if (!ip) return;
+            isConnected = true;
+            currentHost = ip;
+            localStorage.setItem("addcam_last_host", ip);
+            manualIpEl.value = ip;
+
+            if (scanInterval) {
+                clearInterval(scanInterval);
+                scanInterval = null;
+            }
+
+            radarContainer.style.display = "none";
+            langBar.style.display = "none";
+            streamContainer.style.display = "flex";
+            hudText.textContent = "ADDCAM 2 • " + ip;
+            showToast(t().toastConnected + ip);
+
+            streamImg.onerror = function() { startFrameLoop(ip); };
+            streamImg.src = "http://" + ip + ":8888/stream";
+        }
+
+        function detectSubnetViaLuna(cb) {
+            try {
+                if (window.PalmServiceBridge) {
+                    var bridge = new PalmServiceBridge();
+                    bridge.onservicecallback = function(msg) {
+                        try {
+                            var res = JSON.parse(msg);
+                            var ip = (res.wired && res.wired.ipAddress) || (res.wifi && res.wifi.ipAddress);
+                            if (ip && ip.indexOf(".") !== -1) {
+                                var parts = ip.split(".");
+                                subnetPrefix = parts[0] + "." + parts[1] + "." + parts[2] + ".";
+                            }
+                        } catch (e) {}
+                        if (cb) cb();
+                    };
+                    bridge.call("luna://com.webos.service.connectionmanager/getStatus", "{}");
+                    return;
+                }
+            } catch (e) {}
+            if (cb) cb();
+        }
+
+        function startAutoDiscovery() {
+            if (isConnected) return;
+            if (currentHost) checkAddCamHost(currentHost);
+
+            if (!subnetPrefix) {
+                scanStatusEl.textContent = t().scanningIdle;
+                return;
+            }
+
+            var scanQueue = [];
+            for (var i = 100; i <= 254; i++) scanQueue.push(i);
+            for (var j = 1; j < 100; j++) scanQueue.push(j);
+
+            var queueIdx = 0;
+            if (scanInterval) clearInterval(scanInterval);
+            scanInterval = setInterval(function() {
+                if (isConnected) {
+                    clearInterval(scanInterval);
+                    return;
+                }
+                for (var k = 0; k < 4; k++) {
+                    var testIp = subnetPrefix + scanQueue[queueIdx];
+                    scanStatusEl.textContent = t().scanningSubnet + testIp + ":8888...";
+                    checkAddCamHost(testIp);
+                    queueIdx++;
+                    if (queueIdx >= scanQueue.length) queueIdx = 0;
+                }
+            }, 300);
+        }
+
+        function toggleLayout() {
+            if (!isConnected || !currentHost) return;
+            activeLayoutIdx = (activeLayoutIdx + 1) % LAYOUT_META.length;
+            var meta = LAYOUT_META[activeLayoutIdx];
+            var name = t().layouts[activeLayoutIdx];
+            btnLayout.textContent = "📺 " + name;
+            showToast(t().toastLayout + name);
+            fetch("http://" + currentHost + ":8888/set_layout?mode=" + meta.mode + "&slot=" + meta.slot).catch(function() {});
+        }
+
+        function rotateCamera(slot) {
+            if (!isConnected || !currentHost) return;
+            slot = slot || (LAYOUT_META[activeLayoutIdx].slot || 3);
+            showToast(t().toastRotate + slot + " (90°)");
+            fetch("http://" + currentHost + ":8888/rotate?slot=" + slot).catch(function() {});
+        }
+
+        function toggleAudio() {
+            if (!isConnected || !currentHost) return;
+            isAudioMuted = !isAudioMuted;
+            if (isAudioMuted) {
+                streamAudio.pause();
+                streamAudio.src = "";
+                btnAudio.textContent = t().audioOff;
+                showToast(t().toastAudioOff);
+            } else {
+                streamAudio.src = "http://" + currentHost + ":8888/audio.wav?ch=" + currentAudioCh + "&t=" + Date.now();
+                streamAudio.play().catch(function() {});
+                btnAudio.textContent = t().audioOn + currentAudioCh + ")";
+                showToast(t().toastAudioOn + currentAudioCh + ")");
+            }
+        }
+
+        function switchAudioChannel(ch) {
+            if (!isConnected || !currentHost) return;
+            currentAudioCh = ch;
+            if (!isAudioMuted) {
+                streamAudio.src = "http://" + currentHost + ":8888/audio.wav?ch=" + ch + "&t=" + Date.now();
+                streamAudio.play().catch(function() {});
+                btnAudio.textContent = t().audioOn + ch + ")";
+                showToast(t().toastAudioOn + ch + ")");
+            } else {
+                showToast(t().toastAudioCh + ch + t().toastMutedSuffix);
+            }
+        }
+
+        btnLayout.addEventListener("click", function(e) { e.stopPropagation(); toggleLayout(); });
+        btnRotate.addEventListener("click", function(e) { e.stopPropagation(); rotateCamera(); });
+        btnAudio.addEventListener("click", function(e) { e.stopPropagation(); toggleAudio(); });
+        btnHudLang.addEventListener("click", function(e) { e.stopPropagation(); cycleLang(); });
+
+        btnConnectIp.addEventListener("click", function() {
+            var val = (manualIpEl.value || "").trim();
+            if (!val) {
+                showToast(t().toastInvalidIp);
+                return;
+            }
+            connectToHost(val);
+        });
+
+        btnRescan.addEventListener("click", function() {
+            disconnectToRadar(t().toastRescan);
+        });
+
+        window.addEventListener("keydown", function(e) {
+            if (document.activeElement === manualIpEl) {
+                if (e.keyCode === 13) btnConnectIp.click();
+                return;
+            }
+            if (isConnected) showHUD(3500);
+
+            if (e.keyCode === 406 || e.keyCode === 32 || e.keyCode === 415) {
+                if (isConnected) toggleLayout();
+                return;
+            }
+            if (e.keyCode === 13 && isConnected) {
+                toggleLayout();
+                return;
+            }
+            if (e.keyCode === 404) { rotateCamera(); return; }
+            if (e.keyCode === 405) { toggleAudio(); return; }
+            if (e.keyCode >= 49 && e.keyCode <= 51) {
+                switchAudioChannel(e.keyCode - 48);
+                return;
+            }
+            if (e.keyCode === 403) {
+                disconnectToRadar(t().toastRescan);
+                return;
+            }
+            if (e.keyCode === 461 || e.keyCode === 27) {
+                if (window.close) window.close();
+            }
+        });
+
+        // Init UI and start auto-discovery (no hardcoded private IPs)
+        applyTranslations();
+        if (currentHost) manualIpEl.value = currentHost;
+        detectSubnetViaLuna(function() {
+            startAutoDiscovery();
+        });
+
+        // ================= OLED ANTI-SCREENSAVER KEEP-ALIVE =================
+        function disableWebOSScreensaver() {
+            try {
+                if (window.webOSSystem && window.webOSSystem.setWindowProperty) {
+                    window.webOSSystem.setWindowProperty("screensaver", "disabled");
+                    window.webOSSystem.setWindowProperty("keepAlive", true);
+                }
+                if (window.PalmSystem && window.PalmSystem.enableScreensaver) {
+                    window.PalmSystem.enableScreensaver(false);
+                }
+            } catch (e) {}
+        }
+        disableWebOSScreensaver();
+        setInterval(disableWebOSScreensaver, 15000);
+
+        try {
+            var dummyCanvas = document.createElement("canvas");
+            dummyCanvas.width = 4;
+            dummyCanvas.height = 4;
+            dummyCanvas.style.display = "none";
+            document.body.appendChild(dummyCanvas);
+            var dctx = dummyCanvas.getContext("2d");
+
+            var dummyVideo = document.createElement("video");
+            dummyVideo.setAttribute("muted", "");
+            dummyVideo.setAttribute("autoplay", "");
+            dummyVideo.setAttribute("loop", "");
+            dummyVideo.setAttribute("playsinline", "");
+            dummyVideo.muted = true;
+            dummyVideo.style.position = "fixed";
+            dummyVideo.style.left = "0";
+            dummyVideo.style.top = "0";
+            dummyVideo.style.width = "2px";
+            dummyVideo.style.height = "2px";
+            dummyVideo.style.opacity = "0.01";
+            dummyVideo.style.pointerEvents = "none";
+            dummyVideo.style.zIndex = "1";
+            document.body.appendChild(dummyVideo);
+
+            if (dummyCanvas.captureStream) {
+                dummyVideo.srcObject = dummyCanvas.captureStream(1);
+                dummyVideo.play().catch(function() {});
+            }
+
+            setInterval(function() {
+                dctx.fillStyle = (Date.now() % 2 === 0) ? "#010101" : "#000000";
+                dctx.fillRect(0, 0, 4, 4);
+                if (dummyVideo.paused) dummyVideo.play().catch(function() {});
+            }, 2000);
+        } catch (e) {}
+
+        if ("wakeLock" in navigator) {
+            try { navigator.wakeLock.request("screen").catch(function() {}); } catch (e) {}
+        }
+    </script>
+</body>
+</html>

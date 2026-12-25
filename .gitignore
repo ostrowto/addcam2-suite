@@ -1,0 +1,32 @@
+# Android / Gradle
+.gradle/
+.kotlin/
+build/
+android-addcam2/build/
+android-addcam2/addcam2/build/
+android-addcam2/local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Secrets & keys
+*.jks
+*.keystore
+*id_rsa*
+*_key.txt
+*.pem
+
+# Release binaries & build artifacts
+*.apk
+*.aab
+*.ipk
+*.exe
+windows-host/build/
+windows-host/dist/
+windows-host/__pycache__/
+lg-webos-tv/__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

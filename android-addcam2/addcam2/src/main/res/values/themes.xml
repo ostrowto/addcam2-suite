@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.AddCam" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/federal_bg</item>
+        <item name="android:statusBarColor">@color/federal_bg</item>
+        <item name="android:navigationBarColor">@color/federal_well</item>
+    </style>
+    <color name="federal_bg">#004472</color>
+    <color name="federal_well">#0F4267</color>
+</resources>

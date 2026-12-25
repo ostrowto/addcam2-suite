@@ -1,0 +1,15 @@
+{
+  "id": "com.antigravity.addcamlgtv",
+  "version": "1.1.0",
+  "vendor": "ostrowto",
+  "type": "web",
+  "main": "index.html",
+  "title": "AddCamLGTV",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "iconColor": "#004472",
+  "resolution": "1920x1080",
+  "uiRevision": "2",
+  "disableBackHistoryAPI": true,
+  "inspectable": true
+}

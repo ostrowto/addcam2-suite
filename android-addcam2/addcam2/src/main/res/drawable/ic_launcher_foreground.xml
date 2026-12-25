@@ -1,0 +1,54 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Video Camera Body -->
+    <path
+        android:fillColor="#09568D"
+        android:strokeColor="#47ADD5"
+        android:strokeWidth="3.2"
+        android:strokeLineJoin="round"
+        android:pathData="M 24,34 h 42 a 5,5 0 0,1 5,5 v 30 a 5,5 0 0,1 -5,5 h -42 a 5,5 0 0,1 -5,-5 v -30 a 5,5 0 0,1 5,-5 z" />
+
+    <!-- Lens Cone -->
+    <path
+        android:fillColor="#0090C7"
+        android:strokeColor="#47ADD5"
+        android:strokeWidth="2.4"
+        android:strokeLineJoin="round"
+        android:pathData="M 71,46 L 88,36 v 36 L 71,62 Z" />
+
+    <!-- Optical Aperture Circle -->
+    <path
+        android:fillColor="#0F4267"
+        android:strokeColor="#2CF59B"
+        android:strokeWidth="3"
+        android:pathData="M 45,39 A 15,15 0 1,1 44.99,39 Z" />
+
+    <!-- Lens Highlight -->
+    <path
+        android:fillColor="#2CF59B"
+        android:pathData="M 45,46 A 7,7 0 1,1 44.99,46 Z" />
+
+    <!-- Recording Tally Dot -->
+    <path
+        android:fillColor="#E32934"
+        android:pathData="M 28,40 A 3,3 0 1,1 27.99,40 Z" />
+
+    <!-- Broadcast Waves -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#47ADD5"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:pathData="M 36,25 A 14,14 0 0,1 54,25" />
+
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#2CF59B"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:pathData="M 40,29 A 8,8 0 0,1 50,29" />
+</vector>
